@@ -2,11 +2,9 @@ name: build
 
 on:
   workflow_dispatch:
-    inputs:
-      note:
-        description: "What should this run investigate?"
-        required: false
-        default: "manual research run"
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -14,22 +12,20 @@ permissions:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Verify curated docs
+      - name: Download repository ZIP
         run: |
+          curl -fL "https://github.com/${GITHUB_REPOSITORY}/archive/refs/heads/${GITHUB_REF_NAME}.zip" -o source.zip
           python - <<'PY'
+          import zipfile
           from pathlib import Path
+
+          with zipfile.ZipFile("source.zip") as z:
+              z.extractall("source")
+
+          root = next(Path("source").iterdir())
+
           required = [
               "README.md",
               "docs/STATE.md",
@@ -39,11 +35,19 @@ jobs:
               "docs/GITHUB_BUILD.md",
               "reference/hook_recovered.js",
           ]
-          missing = [p for p in required if not Path(p).exists()]
+
+          missing = [p for p in required if not (root / p).exists()]
+
           if missing:
-              raise SystemExit("missing: " + ", ".join(missing))
-          print("repo scaffold OK")
+              raise SystemExit("Missing: " + ", ".join(missing))
+
+          print("FM23 Revive v2 repository verified!")
           PY
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Next step
-        run: echo "Scaffold verified. Heavy jobs are TODO."
+        run: echo "Repository verification successful!"
