@@ -16,7 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+  uses: actions/checkout@v4
+  with:
+    ref: main
+    fetch-depth: 1
+  
 
       - name: Set up Python
         uses: actions/setup-python@v5
